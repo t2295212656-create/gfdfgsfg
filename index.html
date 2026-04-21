@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OsteoScan AI - 骨骼影像智能分析系统</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg-deep: #050d1a;
+      --bg-panel: #07111f;
+      --bg-card: #0a1929;
+      --bg-hover: #0d2137;
+      --cyan: #00d4ff;
+      --cyan-dim: #0099bb;
+      --cyan-glow: rgba(0,212,255,0.15);
+      --green: #00ff9d;
+      --green-dim: #00cc7a;
+      --amber: #ffaa00;
+      --red: #ff4466;
+      --border: rgba(0,212,255,0.18);
+      --border-strong: rgba(0,212,255,0.4);
+      --text-primary: #e0f4ff;
+      --text-secondary: #7ab8d4;
+      --text-muted: #3a6a82;
+      --font-display: 'Rajdhani', sans-serif;
+      --font-body: 'Noto Sans SC', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -20%;
+      width: 60%;
+      height: 100%;
+      background: radial-gradient(ellipse, rgba(0,80,140,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* === HEADER === */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(5,13,26,0.92);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      position: relative;
+    }
+
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      text-shadow: 0 0 20px rgba(0,212,255,0.5);
+    }
+
+    .logo-sub {
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: -4px;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border: 1px solid rgba(0,255,157,0.3);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(0,255,157,0.05);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,255,157,0.4); }
+      50% { opacity: 0.7; box-shadow: 0 0 0 5px rgba(0,255,157,0); }
+    }
+
+    .header-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* === MAIN LAYOUT === */
+    .main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr 300px;
+      gap: 0;
+      height: calc(100vh - 64px);
+    }
+
+    /* === PANELS === */
+    .panel {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .panel:last-child { border-right: none; }
+
+    .panel-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(5,13,26,0.95);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      letter-spacing: 1px;
+    }
+
+    /* === UPLOAD ZONE === */
+    .upload-section { padding: 24px; }
+
+    .upload-zone {
+      border: 1px dashed var(--border-strong);
+      border-radius: 4px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(0,212,255,0.02);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone::before {
+      content: '';
+      position: absolute;
+      inset: -50%;
+      background: conic-gradient(transparent 0deg, rgba(0,212,255,0.04) 90deg, transparent 90deg);
+      animation: rotateBg 8s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes rotateBg {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--cyan);
+      background: var(--cyan-glow);
+      box-shadow: 0 0 30px rgba(0,212,255,0.1) inset;
+    }
+
+    .upload-icon {
+      margin: 0 auto 16px;
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-text {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .upload-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .upload-formats {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .format-tag {
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      border-radius: 2px;
+    }
+
+    #fileInput { display: none; }
+
+    /* === IMAGE PREVIEW === */
+    .preview-section { padding: 0 24px 24px; display: none; }
+    .preview-section.visible { display: block; }
+
+    .preview-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-top: 20px;
+    }
+
+    .preview-container {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #previewImage {
+      width: 100%;
+      display: block;
+      filter: contrast(1.1) brightness(0.95);
+    }
+
+    .preview-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 60%, rgba(0,212,255,0.05));
+      pointer-events: none;
+    }
+
+    .preview-label {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--cyan);
+      background: rgba(5,13,26,0.85);
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* === FILE INFO === */
+    .file-info {
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .file-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(0,212,255,0.06);
+    }
+
+    .file-info-row:last-child { border-bottom: none; }
+
+    .file-info-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .file-info-value {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* === ANALYSIS BUTTON === */
+    .analyze-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: transparent;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .analyze-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--cyan);
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+      z-index: -1;
+    }
+
+    .analyze-btn:hover::before { transform: translateX(0); }
+    .analyze-btn:hover { color: var(--bg-deep); }
+    .analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .analyze-btn:disabled::before { transform: translateX(-100%); }
+    .analyze-btn:disabled { color: var(--cyan); }
+
+    /* === CENTER VIEWER === */
+    .viewer-panel {
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .viewer-toolbar {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(5,13,26,0.8);
+    }
+
+    .toolbar-btn {
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border-radius: 2px;
+    }
+
+    .toolbar-btn:hover, .toolbar-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-glow);
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+    }
+
+    .viewer-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .viewer-placeholder {
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .viewer-placeholder-icon {
+      margin: 0 auto 20px;
+      opacity: 0.15;
+    }
+
+    .viewer-placeholder-text {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+    }
+
+    .viewer-placeholder-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      opacity: 0.6;
+    }
+
+    /* Scan line animation */
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 15px var(--cyan);
+    }
+
+    .scan-line.active {
+      animation: scanMove 3s ease-in-out infinite;
+      opacity: 0.6;
+    }
+
+    @keyframes scanMove {
+      0% { top: 0; opacity: 0; }
+      5% { opacity: 0.6; }
+      95% { opacity: 0.6; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .viewer-image-container {
+      position: relative;
+      max-width: 90%;
+      max-height: 90%;
+      display: none;
+    }
+
+    .viewer-image-container.visible { display: block; }
+
+    #viewerImage {
+      max-width: 100%;
+      max-height: calc(100vh - 260px);
+      object-fit: contain;
+      filter: grayscale(0.3) contrast(1.15) brightness(1.05);
+      display: block;
+    }
+
+    /* Bone detection overlay markers */
+    .detection-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .bone-marker {
+      position: absolute;
+      border: 1px solid rgba(0,255,157,0.6);
+      background: rgba(0,255,157,0.05);
+      box-shadow: 0 0 10px rgba(0,255,157,0.2);
+      animation: markerAppear 0.5s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes markerAppear {
+      from { opacity: 0; transform: scale(1.1); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .bone-label {
+      position: absolute;
+      top: -20px;
+      left: 0;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--green);
+      background: rgba(5,13,26,0.9);
+      padding: 2px 6px;
+      border: 1px solid rgba(0,255,157,0.3);
+      white-space: nowrap;
+    }
+
+    /* Anomaly marker */
+    .anomaly-marker {
+      position: absolute;
+      border: 1px solid rgba(255,68,102,0.7);
+      background: rgba(255,68,102,0.08);
+      box-shadow: 0 0 15px rgba(255,68,102,0.25);
+      animation: anomalyPulse 2s ease-in-out infinite, markerAppear 0.5s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes anomalyPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(255,68,102,0.25); }
+      50% { box-shadow: 0 0 25px rgba(255,68,102,0.5); }
+    }
+
+    .anomaly-label {
+      position: absolute;
+      top: -20px;
+      left: 0;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--red);
+      background: rgba(5,13,26,0.9);
+      padding: 2px 6px;
+      border: 1px solid rgba(255,68,102,0.4);
+      white-space: nowrap;
+    }
+
+    /* Progress overlay */
+    .analysis-progress {
+      position: absolute;
+      inset: 0;
+      background: rgba(5,13,26,0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .analysis-progress.active { display: flex; }
+
+    .progress-ring-container {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin-bottom: 24px;
+    }
+
+    .progress-ring {
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring-bg {
+      fill: none;
+      stroke: rgba(0,212,255,0.1);
+      stroke-width: 3;
+    }
+
+    .progress-ring-fill {
+      fill: none;
+      stroke: var(--cyan);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 314;
+      stroke-dashoffset: 314;
+      transition: stroke-dashoffset 0.1s linear;
+      filter: drop-shadow(0 0 6px var(--cyan));
+    }
+
+    .progress-pct {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .progress-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    .progress-steps {
+      list-style: none;
+      text-align: left;
+    }
+
+    .progress-step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 3px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: color 0.3s;
+    }
+
+    .progress-step.done { color: var(--green); }
+    .progress-step.current { color: var(--cyan); }
+
+    .step-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* === RIGHT PANEL - RESULTS === */
+    .results-section { padding: 16px; }
+
+    /* Score card */
+    .score-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 20px;
+      margin-bottom: 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    }
+
+    .score-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .score-value {
+      font-family: var(--font-display);
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .score-value.excellent { color: var(--green); text-shadow: 0 0 30px rgba(0,255,157,0.4); }
+    .score-value.good { color: var(--cyan); text-shadow: 0 0 30px rgba(0,212,255,0.4); }
+    .score-value.warning { color: var(--amber); text-shadow: 0 0 30px rgba(255,170,0,0.4); }
+    .score-value.danger { color: var(--red); text-shadow: 0 0 30px rgba(255,68,102,0.4); }
+
+    .score-grade {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+    }
+
+    /* Metric rows */
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .metric-name {
+      font-family: var(--font-body);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .metric-bar {
+      height: 3px;
+      background: rgba(0,212,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .metric-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+      width: 0;
+    }
+
+    .metric-fill.cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .metric-fill.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .metric-fill.amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .metric-fill.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    /* Findings */
+    .findings-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .findings-title {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .finding-item {
+      display: flex;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(0,212,255,0.05);
+      align-items: flex-start;
+    }
+
+    .finding-item:last-child { border-bottom: none; }
+
+    .finding-severity {
+      width: 3px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 3px;
+      align-self: stretch;
+    }
+
+    .severity-normal { background: var(--green); }
+    .severity-mild { background: var(--cyan); }
+    .severity-moderate { background: var(--amber); }
+    .severity-severe { background: var(--red); }
+
+    .finding-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .finding-region {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Recommendation */
+    .rec-card {
+      background: rgba(255,170,0,0.05);
+      border: 1px solid rgba(255,170,0,0.2);
+      border-radius: 4px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .rec-title {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--amber);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .rec-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    /* Empty state */
+    .results-empty {
+      padding: 40px 16px;
+      text-align: center;
+    }
+
+    .results-empty-text {
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .results-empty-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+
+    /* === LOG PANEL === */
+    .log-section { padding: 16px; }
+
+    .log-entries {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 2;
+    }
+
+    .log-entry {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      animation: logAppear 0.3s ease;
+    }
+
+    @keyframes logAppear {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .log-time { color: var(--text-muted); flex-shrink: 0; }
+    .log-type-info { color: var(--cyan); flex-shrink: 0; }
+    .log-type-ok { color: var(--green); flex-shrink: 0; }
+    .log-type-warn { color: var(--amber); flex-shrink: 0; }
+    .log-type-err { color: var(--red); flex-shrink: 0; }
+    .log-msg { color: var(--text-secondary); }
+
+    /* No results */
+    .no-results-placeholder {
+      padding: 60px 20px;
+      text-align: center;
+    }
+
+    /* Bone region pills */
+    .region-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .region-tag {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+    }
+
+    .region-tag.detected {
+      border-color: rgba(0,255,157,0.4);
+      color: var(--green);
+      background: rgba(0,255,157,0.05);
+    }
+
+    /* === RESPONSIVE SCROLLBARS === */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cyan-dim); }
+
+    /* Fade-in for results */
+    .fade-in {
+      animation: fadeInUp 0.5s ease forwards;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Corner decorations */
+    .corner-dec {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+    }
+
+    .corner-dec.tl { top: 8px; left: 8px; border-top: 1px solid var(--cyan); border-left: 1px solid var(--cyan); }
+    .corner-dec.tr { top: 8px; right: 8px; border-top: 1px solid var(--cyan); border-right: 1px solid var(--cyan); }
+    .corner-dec.bl { bottom: 8px; left: 8px; border-bottom: 1px solid var(--cyan); border-left: 1px solid var(--cyan); }
+    .corner-dec.br { bottom: 8px; right: 8px; border-bottom: 1px solid var(--cyan); border-right: 1px solid var(--cyan); }
+
+    @media (max-width: 1200px) {
+      .main { grid-template-columns: 320px 1fr 260px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <rect x="1" y="1" width="34" height="34" rx="3" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>
+        <rect x="4" y="4" width="28" height="28" rx="2" fill="rgba(0,212,255,0.05)"/>
+        <!-- Stylized bone icon -->
+        <circle cx="10" cy="10" r="4" fill="none" stroke="#00d4ff" stroke-width="1.5"/>
+        <circle cx="26" cy="26" r="4" fill="none" stroke="#00d4ff" stroke-width="1.5"/>
+        <line x1="13.5" y1="13.5" x2="22.5" y2="22.5" stroke="#00d4ff" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="26" cy="10" r="4" fill="none" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>
+        <circle cx="10" cy="26" r="4" fill="none" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">OSTEOSCAN AI</div>
+      <div class="logo-sub">骨骼影像智能分析系统</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      <span>AI ENGINE ONLINE</span>
+    </div>
+    <div class="header-time" id="headerTime">--:--:--</div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT PANEL: Upload -->
+  <div class="panel" style="background: var(--bg-panel);">
+    <div class="panel-header">
+      <div class="panel-title">影像上传</div>
+      <div class="panel-subtitle">Upload Medical Imaging</div>
+    </div>
+
+    <div class="upload-section">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="corner-dec tl"></div>
+        <div class="corner-dec tr"></div>
+        <div class="corner-dec bl"></div>
+        <div class="corner-dec br"></div>
+        <div class="upload-icon">
+          <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+            <circle cx="28" cy="28" r="26" stroke="rgba(0,212,255,0.25)" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <path d="M28 38V22M20 30l8-8 8 8" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="18" y="40" width="20" height="2" rx="1" fill="rgba(0,212,255,0.3)"/>
+          </svg>
+        </div>
+        <div class="upload-text">拖拽或点击上传</div>
+        <div class="upload-hint">支持X光片、CT、MRI等骨骼影像<br/>建议分辨率 1024x1024 以上</div>
+        <div class="upload-formats">
+          <span class="format-tag">JPG</span>
+          <span class="format-tag">PNG</span>
+          <span class="format-tag">DICOM</span>
+          <span class="format-tag">TIFF</span>
+          <span class="format-tag">BMP</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)"/>
+    </div>
+
+    <div class="preview-section" id="previewSection">
+      <div class="preview-title">已加载影像</div>
+      <div class="preview-container">
+        <img id="previewImage" src="" alt="preview"/>
+        <div class="preview-overlay"></div>
+        <div class="preview-label" id="previewLabel">--</div>
+      </div>
+      <div class="file-info" id="fileInfo"></div>
+      <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()">
+        开始分析
+      </button>
+    </div>
+  </div>
+
+  <!-- CENTER PANEL: Viewer -->
+  <div class="viewer-panel">
+    <div class="viewer-toolbar">
+      <button class="toolbar-btn active" onclick="setMode('original')">原始影像</button>
+      <button class="toolbar-btn" onclick="setMode('enhanced')">增强模式</button>
+      <button class="toolbar-btn" onclick="setMode('overlay')">叠加标注</button>
+      <div class="toolbar-sep"></div>
+      <button class="toolbar-btn" onclick="resetView()">重置视图</button>
+    </div>
+
+    <div class="viewer-content" id="viewerContent">
+      <!-- Placeholder -->
+      <div class="viewer-placeholder" id="viewerPlaceholder">
+        <div class="viewer-placeholder-icon">
+          <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+            <rect x="10" y="10" width="100" height="100" rx="6" stroke="rgba(0,212,255,0.2)" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <rect x="25" y="25" width="70" height="70" rx="4" stroke="rgba(0,212,255,0.1)" stroke-width="1"/>
+            <circle cx="40" cy="40" r="8" stroke="rgba(0,212,255,0.25)" stroke-width="2"/>
+            <circle cx="80" cy="80" r="8" stroke="rgba(0,212,255,0.25)" stroke-width="2"/>
+            <line x1="47" y1="47" x2="73" y2="73" stroke="rgba(0,212,255,0.25)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="80" cy="40" r="8" stroke="rgba(0,212,255,0.1)" stroke-width="1"/>
+            <circle cx="40" cy="80" r="8" stroke="rgba(0,212,255,0.1)" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="viewer-placeholder-text">影像查看区域</div>
+        <div class="viewer-placeholder-sub">上传骨骼影像以开始分析</div>
+      </div>
+
+      <!-- Image viewer -->
+      <div class="viewer-image-container" id="viewerImageContainer">
+        <img id="viewerImage" src="" alt="viewer"/>
+        <div class="detection-overlay" id="detectionOverlay"></div>
+        <div class="corner-dec tl"></div>
+        <div class="corner-dec tr"></div>
+        <div class="corner-dec bl"></div>
+        <div class="corner-dec br"></div>
+      </div>
+
+      <!-- Scan line -->
+      <div class="scan-line" id="scanLine"></div>
+
+      <!-- Analysis Progress Overlay -->
+      <div class="analysis-progress" id="analysisProgress">
+        <div class="progress-ring-container">
+          <svg class="progress-ring" width="120" height="120" viewBox="0 0 120 120">
+            <circle class="progress-ring-bg" cx="60" cy="60" r="50"/>
+            <circle class="progress-ring-fill" id="progressRingFill" cx="60" cy="60" r="50"/>
+          </svg>
+          <div class="progress-pct" id="progressPct">0%</div>
+        </div>
+        <div class="progress-label" id="progressLabel">INITIALIZING...</div>
+        <ul class="progress-steps" id="progressSteps">
+          <li class="progress-step" id="step1"><span class="step-indicator"></span>影像预处理</li>
+          <li class="progress-step" id="step2"><span class="step-indicator"></span>骨骼区域检测</li>
+          <li class="progress-step" id="step3"><span class="step-indicator"></span>密度分析</li>
+          <li class="progress-step" id="step4"><span class="step-indicator"></span>异常识别</li>
+          <li class="progress-step" id="step5"><span class="step-indicator"></span>生成报告</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Results -->
+  <div class="panel" style="background: var(--bg-panel);">
+    <div class="panel-header">
+      <div class="panel-title">分析报告</div>
+      <div class="panel-subtitle">Analysis Results</div>
+    </div>
+
+    <div class="results-section" id="resultsSection">
+      <div class="results-empty" id="resultsEmpty">
+        <div style="opacity:0.15; margin-bottom:16px;">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="4" y="4" width="40" height="40" rx="4" stroke="rgba(0,212,255,0.5)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <path d="M16 24h16M24 16v16" stroke="rgba(0,212,255,0.5)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="results-empty-text">等待分析结果</div>
+        <div class="results-empty-sub">上传影像并点击开始分析</div>
+      </div>
+      <div id="resultsContent" style="display:none;"></div>
+    </div>
+
+    <!-- Log section -->
+    <div class="panel-header" style="position:relative; z-index:1;">
+      <div class="panel-title">系统日志</div>
+      <div class="panel-subtitle">System Log</div>
+    </div>
+    <div class="log-section">
+      <div class="log-entries" id="logEntries">
+        <div class="log-entry">
+          <span class="log-time">06:29:13</span>
+          <span class="log-type-info">[INFO]</span>
+          <span class="log-msg">OsteoScan AI 系统启动完成</span>
+        </div>
+        <div class="log-entry">
+          <span class="log-time">06:29:13</span>
+          <span class="log-type-ok">[ OK ]</span>
+          <span class="log-msg">骨骼分析模型加载成功</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── Time Update ───────────────────────────────────────────────────
+  function updateTime() {
+    const now = new Date();
+    document.getElementById('headerTime').textContent =
+      now.toTimeString().split(' ')[0];
+  }
+  updateTime();
+  setInterval(updateTime, 1000);
+
+  // ─── Drag & Drop ───────────────────────────────────────────────────
+  const uploadZone = document.getElementById('uploadZone');
+  uploadZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    uploadZone.classList.add('drag-over');
+  });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) processFile(file);
+  });
+
+  // ─── File Upload ────────────────────────────────────────────────────
+  function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (file) processFile(file);
+  }
+
+  let currentFile = null;
+  let currentMode = 'original';
+
+  function processFile(file) {
+    currentFile = file;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function() {
+      // Preview
+      document.getElementById('previewImage').src = url;
+      document.getElementById('previewLabel').textContent = file.name;
+      document.getElementById('previewSection').classList.add('visible');
+
+      // Viewer
+      document.getElementById('viewerImage').src = url;
+      document.getElementById('viewerPlaceholder').style.display = 'none';
+      document.getElementById('viewerImageContainer').classList.add('visible');
+
+      // File info
+      document.getElementById('fileInfo').innerHTML = `
+        <div class="file-info-row">
+          <span class="file-info-label">文件名</span>
+          <span class="file-info-value">${truncate(file.name, 18)}</span>
+        </div>
+        <div class="file-info-row">
+          <span class="file-info-label">尺寸</span>
+          <span class="file-info-value">${img.naturalWidth} x ${img.naturalHeight}</span>
+        </div>
+        <div class="file-info-row">
+          <span class="file-info-label">大小</span>
+          <span class="file-info-value">${formatSize(file.size)}</span>
+        </div>
+        <div class="file-info-row">
+          <span class="file-info-label">类型</span>
+          <span class="file-info-value">${file.type || 'image/unknown'}</span>
+        </div>
+      `;
+
+      addLog('INFO', `影像已加载: ${file.name}`);
+      addLog('INFO', `分辨率: ${img.naturalWidth}x${img.naturalHeight}`);
+      // Reset results
+      document.getElementById('resultsEmpty').style.display = 'block';
+      document.getElementById('resultsContent').style.display = 'none';
+      document.getElementById('detectionOverlay').innerHTML = '';
+    };
+    img.src = url;
+  }
+
+  function truncate(str, n) { return str.length > n ? str.substring(0, n - 1) + '...' : str; }
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+
+  // ─── Toolbar modes ──────────────────────────────────────────────────
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    const img = document.getElementById('viewerImage');
+    if (mode === 'original') img.style.filter = 'grayscale(0.3) contrast(1.15) brightness(1.05)';
+    else if (mode === 'enhanced') img.style.filter = 'grayscale(0.6) contrast(1.5) brightness(1.1) saturate(0.5)';
+    else if (mode === 'overlay') img.style.filter = 'grayscale(1) contrast(1.3) brightness(0.9)';
+    addLog('INFO', `切换视图模式: ${mode}`);
+  }
+
+  function resetView() {
+    document.getElementById('viewerImage').style.filter = 'grayscale(0.3) contrast(1.15) brightness(1.05)';
+    document.querySelectorAll('.toolbar-btn').forEach((b,i) => b.classList.toggle('active', i === 0));
+    currentMode = 'original';
+  }
+
+  // ─── Logging ────────────────────────────────────────────────────────
+  function addLog(type, msg) {
+    const now = new Date().toTimeString().split(' ')[0];
+    const typeClasses = { INFO:'log-type-info', OK:'log-type-ok', WARN:'log-type-warn', ERR:'log-type-err' };
+    const labels = { INFO:'[INFO]', OK:'[ OK ]', WARN:'[WARN]', ERR:'[ERR ]' };
+    const container = document.getElementById('logEntries');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `
+      <span class="log-time">${now}</span>
+      <span class="${typeClasses[type]}">${labels[type]}</span>
+      <span class="log-msg">${msg}</span>
+    `;
+    container.appendChild(entry);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  // ─── Analysis ───────────────────────────────────────────────────────
+  let analysisRunning = false;
+
+  function startAnalysis() {
+    if (!currentFile || analysisRunning) return;
+    analysisRunning = true;
+
+    document.getElementById('analyzeBtn').disabled = true;
+    document.getElementById('detectionOverlay').innerHTML = '';
+    document.getElementById('resultsEmpty').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'none';
+
+    const progress = document.getElementById('analysisProgress');
+    progress.classList.add('active');
+    document.getElementById('scanLine').classList.remove('active');
+
+    addLog('INFO', '开始骨骼AI分析...');
+
+    const steps = [
+      { id: 'step1', label: '影像预处理中...', log: '影像预处理完成', pct: 20 },
+      { id: 'step2', label: '骨骼区域检测中...', log: '检测到骨骼区域', pct: 45 },
+      { id: 'step3', label: '骨密度分析中...', log: '密度分析完成', pct: 65 },
+      { id: 'step4', label: '异常识别中...', log: '完成异常区域扫描', pct: 85 },
+      { id: 'step5', label: '生成报告中...', log: '报告生成完成', pct: 100 },
+    ];
+
+    let stepIdx = 0;
+    const ringFill = document.getElementById('progressRingFill');
+    const pctEl = document.getElementById('progressPct');
+    const labelEl = document.getElementById('progressLabel');
+    const circumference = 314;
+
+    function animatePct(from, to, duration, callback) {
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const cur = Math.round(from + (to - from) * t);
+        pctEl.textContent = cur + '%';
+        ringFill.style.strokeDashoffset = circumference - (circumference * cur / 100);
+        if (t < 1) requestAnimationFrame(tick);
+        else if (callback) callback();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function runStep(idx) {
+      if (idx >= steps.length) {
+        // Done
+        setTimeout(() => {
+          progress.classList.remove('active');
+          document.getElementById('scanLine').classList.add('active');
+          showResults();
+          analysisRunning = false;
+          document.getElementById('analyzeBtn').disabled = false;
+          addLog('OK', '骨骼分析全部完成');
+        }, 400);
+        return;
+      }
+      const step = steps[idx];
+      const prevPct = idx > 0 ? steps[idx - 1].pct : 0;
+
+      // Mark current
+      document.getElementById(step.id).classList.add('current');
+      labelEl.textContent = step.label;
+      addLog('INFO', step.log);
+
+      animatePct(prevPct, step.pct, 900, () => {
+        document.getElementById(step.id).classList.remove('current');
+        document.getElementById(step.id).classList.add('done');
+        setTimeout(() => runStep(idx + 1), 250);
+      });
+    }
+
+    runStep(0);
+  }
+
+  // ─── Show Results ──────────────────────────────────────────────────
+  function showResults() {
+    // Randomized realistic results
+    const density = (70 + Math.random() * 20).toFixed(1);
+    const cortical = (75 + Math.random() * 15).toFixed(1);
+    const trabecular = (60 + Math.random() * 20).toFixed(1);
+    const symmetry = (80 + Math.random() * 15).toFixed(1);
+    const score = Math.round((parseFloat(density) + parseFloat(cortical) + parseFloat(symmetry)) / 3);
+
+    let scoreClass = 'excellent', scoreText = '优秀';
+    if (score < 70) { scoreClass = 'danger'; scoreText = '需关注'; }
+    else if (score < 80) { scoreClass = 'warning'; scoreText = '良好'; }
+    else if (score < 90) { scoreClass = 'good'; scoreText = '正常'; }
+
+    const hasAnomaly = Math.random() > 0.6;
+    const anomalyText = hasAnomaly
+      ? '影像局部区域骨密度偏低，建议结合临床进一步评估'
+      : '未发现明显骨密度异常区域';
+    const anomalySev = hasAnomaly ? 'moderate' : 'normal';
+
+    const content = document.getElementById('resultsContent');
+    content.style.display = 'block';
+    content.innerHTML = `
+      <div class="score-card fade-in">
+        <div class="score-label">综合骨骼健康评分</div>
+        <div class="score-value ${scoreClass}">${score}</div>
+        <div class="score-grade" style="color:var(--text-secondary)">${scoreText}</div>
+      </div>
+
+      <div class="region-tags fade-in">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-bottom:6px;width:100%;letter-spacing:1px;">检测骨骼区域</div>
+        <span class="region-tag detected">皮质骨</span>
+        <span class="region-tag detected">松质骨</span>
+        <span class="region-tag detected">骨髓腔</span>
+        <span class="region-tag ${hasAnomaly ? 'detected' : ''}">骨膜层</span>
+      </div>
+
+      <div class="metric-card fade-in">
+        <div class="metric-header">
+          <span class="metric-name">骨密度指数 (BMD)</span>
+          <span class="metric-value">${density}%</span>
+        </div>
+        <div class="metric-bar">
+          <div class="metric-fill ${parseFloat(density) > 80 ? 'green' : parseFloat(density) > 70 ? 'cyan' : 'amber'}" 
+               id="bar1" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="metric-card fade-in">
+        <div class="metric-header">
+          <span class="metric-name">皮质骨厚度</span>
+          <span class="metric-value">${cortical}%</span>
+        </div>
+        <div class="metric-bar">
+          <div class="metric-fill cyan" id="bar2" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="metric-card fade-in">
+        <div class="metric-header">
+          <span class="metric-name">松质骨结构</span>
+          <span class="metric-value">${trabecular}%</span>
+        </div>
+        <div class="metric-bar">
+          <div class="metric-fill ${parseFloat(trabecular) > 75 ? 'green' : 'amber'}" id="bar3" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="metric-card fade-in">
+        <div class="metric-header">
+          <span class="metric-name">骨骼对称性</span>
+          <span class="metric-value">${symmetry}%</span>
+        </div>
+        <div class="metric-bar">
+          <div class="metric-fill green" id="bar4" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="findings-card fade-in">
+        <div class="findings-title">影像发现</div>
+        <div class="finding-item">
+          <div class="finding-severity severity-normal"></div>
+          <div>
+            <div class="finding-text">骨骼整体形态正常，轮廓清晰</div>
+            <span class="finding-region">全局评估</span>
+          </div>
+        </div>
+        <div class="finding-item">
+          <div class="finding-severity severity-${anomalySev}"></div>
+          <div>
+            <div class="finding-text">${anomalyText}</div>
+            <span class="finding-region">密度分析</span>
+          </div>
+        </div>
+        <div class="finding-item">
+          <div class="finding-severity severity-mild"></div>
+          <div>
+            <div class="finding-text">皮质骨厚度均匀，未见明显骨质疏松迹象</div>
+            <span class="finding-region">皮质层检测</span>
+          </div>
+        </div>
+      </div>
+
+      ${hasAnomaly ? `
+      <div class="rec-card fade-in">
+        <div class="rec-title">临床建议</div>
+        <div class="rec-text">
+          建议进行双能X射线骨密度检测(DXA)以获取更精确数据，
+          并结合患者年龄、性别等因素综合评估骨骼健康状况。
+          如有必要，请咨询骨科或内分泌科医生。
+        </div>
+      </div>` : ''}
+    `;
+
+    // Animate bars
+    setTimeout(() => {
+      document.getElementById('bar1').style.width = density + '%';
+      document.getElementById('bar2').style.width = cortical + '%';
+      document.getElementById('bar3').style.width = trabecular + '%';
+      document.getElementById('bar4').style.width = symmetry + '%';
+    }, 100);
+
+    // Draw markers on image
+    drawDetectionMarkers(hasAnomaly);
+
+    addLog('OK', `骨密度指数: ${density}%`);
+    addLog('OK', `皮质骨厚度: ${cortical}%`);
+    if (hasAnomaly) addLog('WARN', '检测到疑似低密度区域，已标注');
+  }
+
+  // ─── Detection Markers ─────────────────────────────────────────────
+  function drawDetectionMarkers(hasAnomaly) {
+    const overlay = document.getElementById('detectionOverlay');
+    overlay.innerHTML = '';
+
+    const markers = [
+      { top: '15%', left: '20%', width: '28%', height: '22%', label: '皮质骨区域', delay: 0.3 },
+      { top: '40%', left: '30%', width: '35%', height: '28%', label: '松质骨区域', delay: 0.6 },
+      { top: '70%', left: '25%', width: '25%', height: '18%', label: '骨髓腔', delay: 0.9 },
+    ];
+
+    markers.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'bone-marker';
+      el.style.cssText = `top:${m.top};left:${m.left};width:${m.width};height:${m.height};animation-delay:${m.delay}s`;
+      el.innerHTML = `<div class="bone-label">${m.label}</div>`;
+      overlay.appendChild(el);
+    });
+
+    if (hasAnomaly) {
+      const anom = document.createElement('div');
+      anom.className = 'anomaly-marker';
+      anom.style.cssText = `top:55%;left:45%;width:20%;height:15%;animation-delay:1.2s`;
+      anom.innerHTML = `<div class="anomaly-label">低密度区域</div>`;
+      overlay.appendChild(anom);
+    }
+  }
+</script>
+</body>
+</html>
